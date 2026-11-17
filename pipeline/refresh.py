@@ -11,6 +11,7 @@ Run from the repo root:  uv run python -m pipeline.refresh
 """
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import sys
@@ -56,7 +57,9 @@ def fetch(url: str, attempts: int = 3) -> str:
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 return response.read().decode("utf-8")
-        except OSError as error:  # URLError, HTTPError, timeouts and connection resets
+        # OSError: URLError, HTTPError, timeouts, connection resets. HTTPException: a body cut
+        # off mid-read (IncompleteRead), which is not an OSError.
+        except (OSError, http.client.HTTPException) as error:
             if attempt == attempts:
                 raise PipelineError(f"fetch: {url} failed after {attempts} tries: {error}") from error
             time.sleep(10 * attempt)

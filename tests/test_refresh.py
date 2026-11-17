@@ -1,5 +1,6 @@
 """Pipeline tests on synthetic fixtures (no network, no real Zillow data)."""
 import ast
+import http.client
 import inspect
 import io
 import urllib.error
@@ -161,6 +162,25 @@ def test_fetch_retries_a_network_blip(monkeypatch: pytest.MonkeyPatch) -> None:
     assert fetch("https://example.test/a.csv") == "RegionID\n1\n"
     assert len(calls) == 3
     assert sleeps == [10, 20]
+
+
+class TruncatedResponse(FakeResponse):
+    def read(self, *args: object) -> bytes:
+        raise http.client.IncompleteRead(b"RegionID\n", 10)
+
+
+def test_fetch_retries_a_truncated_body(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls, sleeps = fake_network(monkeypatch, [])
+    good = refresh.urllib.request.urlopen
+    responses = iter([TruncatedResponse(), None])
+
+    def urlopen(request: object, timeout: float) -> FakeResponse:
+        response = next(responses)
+        return response if response is not None else good(request, timeout)
+
+    monkeypatch.setattr(refresh.urllib.request, "urlopen", urlopen)
+    assert fetch("https://example.test/a.csv") == "RegionID\n1\n"
+    assert sleeps == [10]
 
 
 def test_fetch_gives_up_with_a_pipeline_error(monkeypatch: pytest.MonkeyPatch) -> None:
