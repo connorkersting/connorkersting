@@ -1,4 +1,6 @@
 """Pipeline tests on synthetic fixtures (no network, no real Zillow data)."""
+import ast
+import inspect
 import io
 import urllib.error
 from datetime import date
@@ -121,6 +123,13 @@ def test_annual_rent_unit_error_fails_range_check(tmp_path: Path) -> None:
     # Rent arriving as an annual figure would make the ratio ~1.4, outside the plausible range.
     with pytest.raises(PipelineError, match=r"range: Aug 2026 price-to-rent"):
         run(tmp_path, TODAY, texts(zori=18_000), min_joined=10)
+
+
+def test_source_check_constant_matches_load_source() -> None:
+    # The public badge counts SOURCE_CHECKS per file. Adding or removing a raise in
+    # load_source without updating the constant would make that number wrong.
+    tree = ast.parse(inspect.getsource(refresh.load_source))
+    assert sum(isinstance(node, ast.Raise) for node in ast.walk(tree)) == refresh.SOURCE_CHECKS
 
 
 class FakeResponse(io.BytesIO):

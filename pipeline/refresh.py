@@ -63,6 +63,12 @@ def fetch(url: str, attempts: int = 3) -> str:
     raise AssertionError("unreachable")
 
 
+# Checks per source file, one per raise in load_source: non-empty, id columns, month columns,
+# at least one month, unique RegionID, integer ids (RegionID + SizeRank counted once),
+# well-formed positive values, metro rows present. A test counts the raises against this.
+SOURCE_CHECKS = 8
+
+
 def load_source(name: str, text: str) -> pd.DataFrame:
     """Parse one Zillow CSV and enforce its contract. Returns a long table."""
     if not text.strip():
@@ -235,9 +241,7 @@ def write_outputs(result: Result, root: Path, source_checks: int) -> None:
 def run(root: Path, today: date, texts: dict[str, str] | None = None, min_joined: int = MIN_JOINED) -> Result:
     texts = texts or {name: fetch(url) for name, url in SOURCES.items()}
     frames = {name: load_source(name, text) for name, text in texts.items()}
-    # Per source: non-empty, id columns, month columns, at least one month, unique RegionID,
-    # integer ids (RegionID + SizeRank counted once), well-formed positive values, metro rows present.
-    source_checks = 8 * len(frames)
+    source_checks = SOURCE_CHECKS * len(frames)
     result = compute(frames["zhvi"], frames["zori"], today, min_joined)
     write_outputs(result, root, source_checks)
     return result
