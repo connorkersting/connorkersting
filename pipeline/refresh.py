@@ -14,6 +14,7 @@ from __future__ import annotations
 import io
 import json
 import sys
+import time
 import urllib.request
 from dataclasses import dataclass
 from datetime import date
@@ -48,10 +49,18 @@ class Result:
     checks_passed: int
 
 
-def fetch(url: str) -> str:
+def fetch(url: str, attempts: int = 3) -> str:
+    """Download one file. A network blip is retried, because a failed run waits a month."""
     request = urllib.request.Request(url, headers={"User-Agent": "connorkersting-profile-pipeline"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read().decode("utf-8")
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.read().decode("utf-8")
+        except OSError as error:  # URLError, HTTPError, timeouts and connection resets
+            if attempt == attempts:
+                raise PipelineError(f"fetch: {url} failed after {attempts} tries: {error}") from error
+            time.sleep(10 * attempt)
+    raise AssertionError("unreachable")
 
 
 def load_source(name: str, text: str) -> pd.DataFrame:

@@ -1,12 +1,14 @@
 """Pipeline tests on synthetic fixtures (no network, no real Zillow data)."""
 import io
+import urllib.error
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from pipeline.refresh import PipelineError, TOP_N, run
+from pipeline import refresh
+from pipeline.refresh import PipelineError, TOP_N, fetch, run
 
 MONTHS = ["2025-07-31", "2025-08-31", "2026-07-31", "2026-08-31"]
 TODAY = date(2026, 10, 8)
@@ -119,3 +121,42 @@ def test_annual_rent_unit_error_fails_range_check(tmp_path: Path) -> None:
     # Rent arriving as an annual figure would make the ratio ~1.4, outside the plausible range.
     with pytest.raises(PipelineError, match=r"range: Aug 2026 price-to-rent"):
         run(tmp_path, TODAY, texts(zori=18_000), min_joined=10)
+
+
+class FakeResponse(io.BytesIO):
+    def __enter__(self) -> "FakeResponse":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+
+def fake_network(monkeypatch: pytest.MonkeyPatch, failures: list[Exception]) -> tuple[list[str], list[float]]:
+    """Make urlopen raise each error in turn, then return a small CSV. Records calls and sleeps."""
+    calls: list[str] = []
+    sleeps: list[float] = []
+
+    def urlopen(request: object, timeout: float) -> FakeResponse:
+        calls.append(getattr(request, "full_url", ""))
+        if len(calls) <= len(failures):
+            raise failures[len(calls) - 1]
+        return FakeResponse(b"RegionID\n1\n")
+
+    monkeypatch.setattr(refresh.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(refresh.time, "sleep", sleeps.append)
+    return calls, sleeps
+
+
+def test_fetch_retries_a_network_blip(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls, sleeps = fake_network(monkeypatch, [urllib.error.URLError("reset"), ConnectionResetError("reset")])
+    assert fetch("https://example.test/a.csv") == "RegionID\n1\n"
+    assert len(calls) == 3
+    assert sleeps == [10, 20]
+
+
+def test_fetch_gives_up_with_a_pipeline_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls, sleeps = fake_network(monkeypatch, [TimeoutError("slow")] * 3)
+    with pytest.raises(PipelineError, match=r"fetch: https://example.test/a.csv failed after 3 tries"):
+        fetch("https://example.test/a.csv")
+    assert len(calls) == 3
+    assert sleeps == [10, 20]  # no sleep after the last try
