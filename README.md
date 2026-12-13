@@ -33,10 +33,10 @@ A GitHub Action loaded 99 daily order files between July 7 and October 15, 2026.
 
 [![live data](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fconnorkersting%2Fconnorkersting%2Fmain%2Fdata%2Fbadge.json)](https://github.com/connorkersting/connorkersting/actions/workflows/refresh.yml)
 
-A GitHub Action is scheduled to rebuild the chart above on the 20th of every month. A GitHub Action pulls Zillow's home-value and rent indexes, checks both files against a pinned schema, and reconciles metro counts across the join. If any check fails, the run stops without committing and the last good chart stays up. The code is in [pipeline/](pipeline/), with tests in [tests/](tests/).
+The chart asks where homes cost the most relative to rent among the 20 largest US metros, and how that moved in a year. A GitHub Action is scheduled to rebuild it on the 20th of every month: it pulls Zillow's home-value and rent indexes, checks both files against a pinned schema, and reconciles metro counts across the join. If any check fails, the run stops without committing and the last good chart stays up. One limit: GitHub can pause the schedule in a public repo after 60 days without activity, so if the month on the badge falls behind, the job needs a manual run. The code is in [pipeline/](pipeline/), with tests in [tests/](tests/); [pipeline/README.md](pipeline/README.md) has the run and test commands and the design choices.
 
 ### How I work
 
-AI coding agents (Claude Code and Codex) write most of my code, this profile's pipeline included. I write the spec, decide which checks the output has to pass, and verify the result against numbers I can reproduce: tests, row-count reconciliation, and a read of the output myself before anything ships. The README in each of my repos says which parts were mine.
+AI coding agents (Claude Code and Codex) write most of my code, this profile's pipeline included. I write the spec, decide which checks the output has to pass, and verify the result against numbers I can reproduce: tests, row-count reconciliation, and a read of the output myself before I publish a result. The monthly chart refresh above is the exception: it publishes on its automated checks alone. The README in each of my repos says which parts were mine.
 
 [LinkedIn](https://www.linkedin.com/in/connorkersting)
