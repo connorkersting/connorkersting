@@ -11,9 +11,11 @@ Run from the repo root:  uv run python -m pipeline.refresh
 """
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import sys
+import time
 import urllib.request
 from dataclasses import dataclass
 from datetime import date
@@ -48,10 +50,26 @@ class Result:
     checks_passed: int
 
 
-def fetch(url: str) -> str:
+def fetch(url: str, attempts: int = 3) -> str:
+    """Download one file. A network blip is retried, because a failed run waits a month."""
     request = urllib.request.Request(url, headers={"User-Agent": "connorkersting-profile-pipeline"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read().decode("utf-8")
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.read().decode("utf-8")
+        # OSError: URLError, HTTPError, timeouts, connection resets. HTTPException: a body cut
+        # off mid-read (IncompleteRead), which is not an OSError.
+        except (OSError, http.client.HTTPException) as error:
+            if attempt == attempts:
+                raise PipelineError(f"fetch: {url} failed after {attempts} tries: {error}") from error
+            time.sleep(10 * attempt)
+    raise AssertionError("unreachable")
+
+
+# Checks per source file, one per raise in load_source: non-empty, id columns, month columns,
+# at least one month, unique RegionID, integer ids (RegionID + SizeRank counted once),
+# well-formed positive values, metro rows present. A test counts the raises against this.
+SOURCE_CHECKS = 8
 
 
 def load_source(name: str, text: str) -> pd.DataFrame:
@@ -226,9 +244,7 @@ def write_outputs(result: Result, root: Path, source_checks: int) -> None:
 def run(root: Path, today: date, texts: dict[str, str] | None = None, min_joined: int = MIN_JOINED) -> Result:
     texts = texts or {name: fetch(url) for name, url in SOURCES.items()}
     frames = {name: load_source(name, text) for name, text in texts.items()}
-    # Per source: non-empty, id columns, month columns, at least one month, unique RegionID,
-    # integer ids (RegionID + SizeRank counted once), well-formed positive values, metro rows present.
-    source_checks = 8 * len(frames)
+    source_checks = SOURCE_CHECKS * len(frames)
     result = compute(frames["zhvi"], frames["zori"], today, min_joined)
     write_outputs(result, root, source_checks)
     return result

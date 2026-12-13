@@ -6,3 +6,4 @@ NEXT.md
 __pycache__/
 .venv/
 .tmp/
+.env
