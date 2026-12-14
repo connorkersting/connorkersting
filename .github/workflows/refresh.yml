@@ -22,8 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # The job's token can push to main, and permissions can't be set per step. So it isn't
-      # saved to git config here or passed to setup-uv; only the last step is given it.
+      # The job's token can push to main, and permissions can't be set per step. So checkout
+      # fetches with it but doesn't leave it in git config, setup-uv isn't given it, and the
+      # last step asks for it by name. The install, test and pipeline steps aren't given it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
