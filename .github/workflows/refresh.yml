@@ -22,10 +22,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # Keeps the default persisted token: the last step pushes the refreshed data with it.
+      # The job's token can push to main, and permissions can't be set per step. So it isn't
+      # saved to git config here or passed to setup-uv; only the last step is given it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          github-token: "" # defaults to the job's token; uv downloads without it
 
       - name: Install locked dependencies
         run: uv sync --locked
@@ -37,6 +42,8 @@ jobs:
         run: uv run python -m pipeline.refresh
 
       - name: Commit if outputs changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add data assets/live-dark.svg assets/live-light.svg
           if git diff --cached --quiet; then
@@ -46,4 +53,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Refresh live data: $(python3 -c 'import json; print(json.load(open("data/badge.json"))["message"])')"
-          git push
+          git -c credential.helper='!gh auth git-credential' push
