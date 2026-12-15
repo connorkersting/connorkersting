@@ -48,6 +48,17 @@ def test_happy_path_writes_all_outputs(tmp_path: Path) -> None:
         assert (tmp_path / rel).stat().st_size > 0
 
 
+def test_charts_carry_zillows_required_credit(tmp_path: Path) -> None:
+    # Zillow's terms require this exact wording wherever a graph of its data is shown:
+    # in the visible footer and in the screen-reader description.
+    run(tmp_path, TODAY, texts(), min_joined=10)
+    for theme in ("dark", "light"):
+        lines = (tmp_path / f"assets/live-{theme}.svg").read_text(encoding="utf-8").splitlines()
+        credited = [line for line in lines if "Data Provided by Zillow Group" in line]
+        assert any(line.startswith("<desc") for line in credited)
+        assert any(line.startswith('<text x="24"') for line in credited)
+
+
 def test_rerun_is_byte_identical(tmp_path: Path) -> None:
     run(tmp_path, TODAY, texts(), min_joined=10)
     first = {p.name: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}

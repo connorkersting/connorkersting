@@ -23,6 +23,9 @@ LEFT, RIGHT = 230, 70  # label column and value column
 TOP = 112
 ROW_H = 22
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
+# Zillow's Terms of Use (s.4C, updated 2025-10-28, read 2026-12-14) require this wording on every
+# page that shows a graph made from its data.
+ZILLOW_CREDIT = "Data Provided by Zillow Group"
 
 
 def short_metro(name: str) -> str:
@@ -34,7 +37,7 @@ def short_metro(name: str) -> str:
 def render_chart(table: pd.DataFrame, month: date, theme: str) -> str:
     c = THEMES[theme]
     n = len(table)
-    height = TOP + n * ROW_H + 48
+    height = TOP + n * ROW_H + 64  # two footer lines
     values = pd.concat([table["price_to_rent"], table["price_to_rent_year_ago"]]).dropna()
     lo = math.floor(values.min() / 5) * 5
     hi = math.ceil(values.max() / 5) * 5
@@ -54,7 +57,7 @@ def render_chart(table: pd.DataFrame, month: date, theme: str) -> str:
         f'height="{height}" role="img" aria-labelledby="ct cd">')
     add(f'<title id="ct">{escape(title)}</title>')
     add(f'<desc id="cd">Price-to-rent ratio (typical home value divided by 12 months of typical rent) '
-        f'for the {n} largest US metros, {month:%B %Y} versus {ago_label}. Source: Zillow Research.</desc>')
+        f'for the {n} largest US metros, {month:%B %Y} versus {ago_label}. {ZILLOW_CREDIT} (Zillow Research).</desc>')
     add("<style>")
     add(f"text{{font-family:{FONT};font-variant-numeric:tabular-nums}}")
     add(".r{opacity:0;animation:in .45s ease-out forwards}")
@@ -90,7 +93,10 @@ def render_chart(table: pd.DataFrame, month: date, theme: str) -> str:
         add(f'<text x="{WIDTH - RIGHT + 16}" y="{cy + 4}" font-size="12.5" fill="{c["text"]}">{now:.1f}</text>')
         add("</g>")
     fy = TOP + n * ROW_H + 26
-    add(f'<text x="24" y="{fy}" font-size="11" fill="{c["muted"]}">Source: Zillow Research (ZHVI, ZORI), '
-        f'{month:%B %Y}. Rebuilt monthly by a GitHub Action with schema and row-count checks.</text>')
+    # Two lines: on one, the footer ran past 860px in wider fallback fonts such as DejaVu Sans.
+    add(f'<text x="24" y="{fy}" font-size="11" fill="{c["muted"]}">{ZILLOW_CREDIT} '
+        f'(Zillow Research ZHVI and ZORI, {month:%B %Y}).</text>')
+    add(f'<text x="24" y="{fy + 16}" font-size="11" fill="{c["muted"]}">'
+        f'Rebuilt monthly by a GitHub Action with schema and row-count checks.</text>')
     add("</svg>")
     return "\n".join(out) + "\n"
