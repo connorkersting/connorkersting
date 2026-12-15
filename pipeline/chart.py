@@ -37,7 +37,7 @@ def short_metro(name: str) -> str:
 def render_chart(table: pd.DataFrame, month: date, theme: str) -> str:
     c = THEMES[theme]
     n = len(table)
-    height = TOP + n * ROW_H + 48
+    height = TOP + n * ROW_H + 64  # two footer lines
     values = pd.concat([table["price_to_rent"], table["price_to_rent_year_ago"]]).dropna()
     lo = math.floor(values.min() / 5) * 5
     hi = math.ceil(values.max() / 5) * 5
@@ -93,7 +93,10 @@ def render_chart(table: pd.DataFrame, month: date, theme: str) -> str:
         add(f'<text x="{WIDTH - RIGHT + 16}" y="{cy + 4}" font-size="12.5" fill="{c["text"]}">{now:.1f}</text>')
         add("</g>")
     fy = TOP + n * ROW_H + 26
-    add(f'<text x="24" y="{fy}" font-size="11" fill="{c["muted"]}">{ZILLOW_CREDIT} (Zillow Research ZHVI and ZORI, '
-        f'{month:%B %Y}). Rebuilt monthly by a GitHub Action with schema and row-count checks.</text>')
+    # Two lines: on one, the footer ran past 860px in wider fallback fonts such as DejaVu Sans.
+    add(f'<text x="24" y="{fy}" font-size="11" fill="{c["muted"]}">{ZILLOW_CREDIT} '
+        f'(Zillow Research ZHVI and ZORI, {month:%B %Y}).</text>')
+    add(f'<text x="24" y="{fy + 16}" font-size="11" fill="{c["muted"]}">'
+        f'Rebuilt monthly by a GitHub Action with schema and row-count checks.</text>')
     add("</svg>")
     return "\n".join(out) + "\n"
