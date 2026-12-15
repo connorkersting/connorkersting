@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 600" width="860" height="600" role="img" aria-labelledby="ct cd">
 <title id="ct">Homes cost 27x a year's rent in San Francisco, CA, 14x in Chicago, IL</title>
-<desc id="cd">Price-to-rent ratio (typical home value divided by 12 months of typical rent) for the 20 largest US metros, October 2026 versus Oct 2025. Source: Zillow Research.</desc>
+<desc id="cd">Price-to-rent ratio (typical home value divided by 12 months of typical rent) for the 20 largest US metros, October 2026 versus Oct 2025. Data Provided by Zillow Group (Zillow Research).</desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
 .r{opacity:0;animation:in .45s ease-out forwards}
@@ -164,5 +164,5 @@ text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,san
 <circle cx="340.9" cy="536" r="5" fill="#ff8200"/>
 <text x="806" y="540" font-size="12.5" fill="#e6edf3">14.0</text>
 </g>
-<text x="24" y="578" font-size="11" fill="#8b949e">Source: Zillow Research (ZHVI, ZORI), October 2026. Rebuilt monthly by a GitHub Action with schema and row-count checks.</text>
+<text x="24" y="578" font-size="11" fill="#8b949e">Data Provided by Zillow Group (Zillow Research ZHVI and ZORI, October 2026). Rebuilt monthly by a GitHub Action with schema and row-count checks.</text>
 </svg>
