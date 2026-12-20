@@ -1,10 +1,10 @@
 {
-  "month": "2026-10-31",
+  "month": "2026-11-30",
   "zhvi_metros": 894,
-  "zori_metros": 753,
-  "joined_metros_in_month": 738,
-  "zhvi_only_metros": 156,
-  "zori_only_metros": 15,
+  "zori_metros": 718,
+  "joined_metros_in_month": 705,
+  "zhvi_only_metros": 189,
+  "zori_only_metros": 13,
   "charted_metros": 20,
   "charted_with_year_ago": 20,
   "checks_passed": 24
